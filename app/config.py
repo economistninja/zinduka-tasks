@@ -57,6 +57,10 @@ class Config:
     # We don't use Flask-Login's separate "remember me" cookie.
     REMEMBER_COOKIE_DURATION = timedelta(seconds=0)
 
+    # "Today" for due dates and overdue highlighting. The app has no
+    # JavaScript to read each browser's time zone, so it uses this one.
+    APP_TIMEZONE = os.environ.get("APP_TIMEZONE", "Africa/Nairobi")
+
     # Login throttling: this many failed attempts per email+IP inside the window
     # locks that pair out until the window passes.
     LOGIN_MAX_FAILURES = 5

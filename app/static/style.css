@@ -109,3 +109,20 @@ button, .check, .actions a { touch-action: manipulation; }
   .filters { width: 100%; }
   .filter { flex: 1; justify-content: center; padding: .5rem .3rem; }
 }
+
+/* --- Due dates --------------------------------------------------------- */
+.item-row.create-row { align-items: flex-end; }
+.item-row.create-row .field label { position: static; left: auto; font-size: .85rem; font-weight: 600; }
+.item-row .field-date { flex: 0 0 11rem; }
+.item-row .field-date input { padding: .5rem .6rem; }
+.item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+.item-body .item-text { flex: none; }
+.due { font-size: .85rem; color: var(--muted); }
+.due-overdue, .due-today { align-self: flex-start; font-weight: 600; padding: .05rem .5rem; border-radius: 999px; }
+.due-overdue { background: var(--error-bg); color: var(--error); }
+.due-today { background: #FFF4D6; color: #6E4400; }
+.badge-overdue { background: var(--error-bg); color: var(--error); }
+@media (max-width: 560px) {
+  .item-row.create-row { align-items: stretch; }
+  .item-row .field-date { flex-basis: auto; }
+}

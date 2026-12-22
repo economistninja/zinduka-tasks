@@ -120,9 +120,14 @@ def _create_tables():
 
     On a serverless cold start several instances can run this concurrently;
     a Postgres advisory lock makes them take turns, so two never try to
-    create the same table. Existing tables are left untouched.
+    create the same table. Existing tables are left untouched; additive
+    column changes for them come from app/migrations.py, in the same
+    transaction, so a failed migration rolls back completely.
     """
+    from .migrations import run_migrations
+
     with db.engine.begin() as conn:
         if conn.dialect.name == "postgresql":
             conn.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": _SCHEMA_LOCK_ID})
         db.metadata.create_all(conn)
+        run_migrations(conn)

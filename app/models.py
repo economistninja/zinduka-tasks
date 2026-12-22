@@ -68,11 +68,23 @@ class Item(db.Model):
     )
     text = db.Column(db.String(500), nullable=False)
     done = db.Column(db.Boolean, nullable=False, default=False)
+    # Added by migration 0001_items_due_date; nullable, so old rows stay valid.
+    due_date = db.Column(db.Date, nullable=True)
     created_at = db.Column(
         db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
     )
 
     todo_list = db.relationship("TodoList", back_populates="items")
+
+    def due_status(self, today):
+        """"overdue", "today", "upcoming" or None (no date, or already done)."""
+        if self.due_date is None or self.done:
+            return None
+        if self.due_date < today:
+            return "overdue"
+        if self.due_date == today:
+            return "today"
+        return "upcoming"
 
 
 @login_manager.user_loader

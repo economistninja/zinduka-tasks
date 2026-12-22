@@ -15,10 +15,11 @@
   </p>
 
   <form method="post" action="{{ url_for('lists.add_item', list_id=todo_list.id) }}"
-        class="create-row" novalidate>
+        class="create-row item-row" novalidate>
     {{ form.hidden_tag() }}
     <input type="hidden" name="show" value="{{ show }}">
     {{ field(form.text, "off") }}
+    {{ field(form.due_date, "off") }}
     <button type="submit" class="primary">Add item</button>
   </form>
 
@@ -47,7 +48,8 @@
     {% endif %}
     <ul class="items">
       {% for item in visible %}
-        <li class="item{% if item.done %} done{% endif %}">
+        {% set due = item.due_status(today) %}
+        <li class="item{% if item.done %} done{% endif %}{% if due == 'overdue' %} overdue{% endif %}">
           <form method="post" class="inline"
                 action="{{ url_for('lists.toggle_item', list_id=todo_list.id, item_id=item.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -58,7 +60,18 @@
               {%- if item.done %}✓{% endif -%}
             </button>
           </form>
-          <span class="item-text">{{ item.text }}</span>
+          <div class="item-body">
+            <span class="item-text">{{ item.text }}</span>
+            {% if item.due_date %}
+              {% if due == "overdue" %}
+                <span class="due due-overdue">Overdue · was due {{ item.due_date|nice_date(today) }}</span>
+              {% elif due == "today" %}
+                <span class="due due-today">Due today</span>
+              {% else %}
+                <span class="due">Due {{ item.due_date|nice_date(today) }}</span>
+              {% endif %}
+            {% endif %}
+          </div>
           <span class="actions">
             <a href="{{ url_for('lists.edit_item', list_id=todo_list.id, item_id=item.id, show=show if show != 'all' else None) }}"
                aria-label="Edit: {{ item.text }}">Edit</a>

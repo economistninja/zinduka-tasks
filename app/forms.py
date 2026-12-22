@@ -1,6 +1,8 @@
 from flask_wtf import FlaskForm
-from wtforms import EmailField, PasswordField, StringField
-from wtforms.validators import DataRequired, EqualTo, Length, Regexp
+from datetime import date
+
+from wtforms import DateField, EmailField, PasswordField, StringField
+from wtforms.validators import DataRequired, EqualTo, Length, Optional, Regexp, ValidationError
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
@@ -62,6 +64,15 @@ class ItemForm(FlaskForm):
             Length(max=500, message="Item text must be 500 characters or fewer."),
         ],
     )
+    due_date = DateField(
+        "Due date (optional)",
+        validators=[Optional()],
+        invalid_value_message="Enter a valid date, or leave it empty.",
+    )
+
+    def validate_due_date(self, field):
+        if field.data and not date(2000, 1, 1) <= field.data <= date(2100, 12, 31):
+            raise ValidationError("Choose a date between 2000 and 2100.")
 
 
 class ConfirmForm(FlaskForm):

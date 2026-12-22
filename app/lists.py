@@ -1,4 +1,7 @@
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from sqlalchemy import func
@@ -8,6 +11,17 @@ from .forms import ConfirmForm, ItemForm, ListNameForm
 from .models import Item, TodoList
 
 bp = Blueprint("lists", __name__, url_prefix="/lists")
+
+
+@bp.app_template_filter("nice_date")
+def nice_date(value, today=None):
+    """e.g. "Wed 24 Dec", with the year added when it isn't this year."""
+    if value is None:
+        return ""
+    text = f"{value:%a} {value.day} {value:%b}"
+    if today is not None and value.year != today.year:
+        text += f" {value.year}"
+    return text
 
 
 def _own_list_or_404(list_id):
@@ -36,16 +50,27 @@ def _own_item_or_404(list_id, item_id):
     return item
 
 
+def today():
+    """Today's date in the app's time zone (APP_TIMEZONE)."""
+    return datetime.now(ZoneInfo(current_app.config["APP_TIMEZONE"])).date()
+
+
 def _own_lists_with_open_counts():
-    """The user's lists with their open-item counts, in a single query."""
+    """The user's lists with open and overdue item counts, in a single query."""
     open_count = (
         db.select(func.count(Item.id))
         .where(Item.list_id == TodoList.id, Item.done.is_(False))
         .correlate(TodoList)
         .scalar_subquery()
     )
+    overdue_count = (
+        db.select(func.count(Item.id))
+        .where(Item.list_id == TodoList.id, Item.done.is_(False), Item.due_date < today())
+        .correlate(TodoList)
+        .scalar_subquery()
+    )
     return db.session.execute(
-        db.select(TodoList, open_count.label("open_count"))
+        db.select(TodoList, open_count.label("open_count"), overdue_count.label("overdue_count"))
         .filter_by(user_id=current_user.id)
         .order_by(TodoList.created_at, TodoList.id)
     ).all()
@@ -75,7 +100,8 @@ def _render_list(todo_list, form, show="all", status=200):
     else:
         visible = list(todo_list.items)
     return render_template(
-        "lists/show.html", todo_list=todo_list, form=form, show=show, visible=visible
+        "lists/show.html", todo_list=todo_list, form=form, show=show, visible=visible,
+        today=today(),
     ), status
 
 
@@ -143,7 +169,7 @@ def add_item(list_id):
     form = ItemForm()
     show = _current_filter(request.form.get("show"))
     if form.validate_on_submit():
-        db.session.add(Item(text=form.text.data, todo_list=todo_list))
+        db.session.add(Item(text=form.text.data, due_date=form.due_date.data, todo_list=todo_list))
         db.session.commit()
         # A new item is open, so don't return to a view that would hide it.
         return _back_to_list(todo_list, "all" if show == "done" else show)
@@ -158,6 +184,7 @@ def edit_item(list_id, item_id):
     form = ItemForm(obj=item)
     if form.validate_on_submit():
         item.text = form.text.data
+        item.due_date = form.due_date.data  # empty field clears the date
         db.session.commit()
         flash("Item updated.", "success")
         return _back_to_list(item.todo_list, request.args.get("show"))

@@ -14,11 +14,12 @@
 
   {% if lists %}
     <ul class="lists">
-      {% for l, open_count in lists %}
+      {% for l, open_count, overdue_count in lists %}
         <li>
           <span class="list-title">
             <a class="list-name" href="{{ url_for('lists.show', list_id=l.id) }}">{{ l.name }}</a>
             {{ open_badge(open_count) }}
+            {% if overdue_count %}<span class="badge badge-overdue">{{ overdue_count }} overdue</span>{% endif %}
           </span>
           <span class="actions">
             <a href="{{ url_for('lists.rename', list_id=l.id) }}">Rename</a>
