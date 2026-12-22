@@ -17,11 +17,20 @@ def create_app(config_overrides=None):
     load_dotenv()
     app = Flask(__name__, instance_relative_config=True)
 
-    from .config import Config
+    from .config import Config, engine_options, normalize_database_url
 
     app.config.from_object(Config)
     if config_overrides:
         app.config.update(config_overrides)
+
+    on_vercel = os.environ.get("VERCEL") == "1"
+    if on_vercel and not os.environ.get("DATABASE_URL"):
+        # Serverless disks are ephemeral: SQLite data would silently vanish.
+        raise RuntimeError("DATABASE_URL must be set on Vercel (use the Neon connection string).")
+
+    uri = normalize_database_url(app.config["SQLALCHEMY_DATABASE_URI"])
+    app.config["SQLALCHEMY_DATABASE_URI"] = uri
+    app.config.setdefault("SQLALCHEMY_ENGINE_OPTIONS", engine_options(uri))
 
     if not app.config.get("SECRET_KEY"):
         if os.environ.get("FLASK_DEBUG") == "1" or app.config.get("TESTING"):
@@ -29,11 +38,12 @@ def create_app(config_overrides=None):
         else:
             raise RuntimeError("SECRET_KEY must be set in production.")
 
-    # Render (and most hosts) terminate HTTPS at a proxy and forward plain HTTP.
+    # Vercel and Render terminate HTTPS at a proxy and forward plain HTTP.
     # Trust one hop of X-Forwarded-* so the app sees the real scheme and client IP.
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-    os.makedirs(app.instance_path, exist_ok=True)
+    # No os.makedirs(instance_path) here: Vercel's filesystem is read-only, and
+    # Flask-SQLAlchemy creates the instance folder itself when SQLite needs it.
 
     if app.config.get("TESTING"):
         from . import throttle
@@ -91,7 +101,7 @@ def create_app(config_overrides=None):
         return response
 
     with app.app_context():
-        db.create_all()
+        _create_tables()
         # Close the connections used for setup so forked gunicorn workers
         # (with --preload) each open their own instead of sharing a socket.
         # (Not for in-memory SQLite, used by tests: closing it erases it.)
@@ -99,3 +109,20 @@ def create_app(config_overrides=None):
             db.engine.dispose()
 
     return app
+
+
+# Arbitrary constant identifying this app's "create tables" lock in Postgres.
+_SCHEMA_LOCK_ID = 7_240_001
+
+
+def _create_tables():
+    """Create any missing tables. Safe when many instances start at once.
+
+    On a serverless cold start several instances can run this concurrently;
+    a Postgres advisory lock makes them take turns, so two never try to
+    create the same table. Existing tables are left untouched.
+    """
+    with db.engine.begin() as conn:
+        if conn.dialect.name == "postgresql":
+            conn.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": _SCHEMA_LOCK_ID})
+        db.metadata.create_all(conn)

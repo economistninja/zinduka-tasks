@@ -2,20 +2,48 @@ import os
 from datetime import timedelta
 
 
-def _database_url():
-    url = os.environ.get("DATABASE_URL", "sqlite:///app.db")
-    # Hosts like Render/Heroku hand out "postgres://"; SQLAlchemy needs the driver name.
+def normalize_database_url(url):
+    """Point Postgres URLs at the psycopg 3 driver.
+
+    Neon, Vercel, Render and Heroku hand out "postgres://" or "postgresql://";
+    SQLAlchemy would read those as psycopg2, which isn't installed.
+    """
     if url.startswith("postgres://"):
-        url = url.replace("postgres://", "postgresql+psycopg://", 1)
-    elif url.startswith("postgresql://"):
-        url = url.replace("postgresql://", "postgresql+psycopg://", 1)
+        return "postgresql+psycopg://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://"):]
     return url
+
+
+def engine_options(url):
+    """Connection-pool settings suited to the database in use."""
+    if not url.startswith("postgresql"):
+        return {}  # SQLite (local dev and tests): SQLAlchemy's defaults are right.
+    return {
+        # Serverless instances freeze between requests, and Neon closes idle
+        # connections; check each connection before use and recycle old ones.
+        "pool_pre_ping": True,
+        "pool_recycle": 300,
+        # Small pool: each serverless instance keeps at most 1 idle connection
+        # and opens up to 4 more under concurrent load, so many instances
+        # don't exhaust Neon's connection limit.
+        "pool_size": 1,
+        "max_overflow": 4,
+        "pool_timeout": 10,
+        "connect_args": {
+            "connect_timeout": 10,
+            # Don't use server-side prepared statements, so Neon's pooled
+            # (PgBouncer) connection string is safe to use as well.
+            "prepare_threshold": None,
+        },
+    }
 
 
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY")
-    SQLALCHEMY_DATABASE_URI = _database_url()
-    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
+    SQLALCHEMY_DATABASE_URI = normalize_database_url(
+        os.environ.get("DATABASE_URL", "sqlite:///app.db")
+    )
 
     # Session: survives refreshes and browser restarts, expires after 7 days.
     PERMANENT_SESSION_LIFETIME = timedelta(days=7)
