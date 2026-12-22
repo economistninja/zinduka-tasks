@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_field.html" import field %}
+{% from "_open_count.html" import open_badge %}
 {% block title %}My lists · Zinduka Tasks{% endblock %}
 {% block content %}
 <section class="card">
@@ -13,9 +14,12 @@
 
   {% if lists %}
     <ul class="lists">
-      {% for l in lists %}
+      {% for l, open_count in lists %}
         <li>
-          <a class="list-name" href="{{ url_for('lists.show', list_id=l.id) }}">{{ l.name }}</a>
+          <span class="list-title">
+            <a class="list-name" href="{{ url_for('lists.show', list_id=l.id) }}">{{ l.name }}</a>
+            {{ open_badge(open_count) }}
+          </span>
           <span class="actions">
             <a href="{{ url_for('lists.rename', list_id=l.id) }}">Rename</a>
             <a class="danger" href="{{ url_for('lists.delete', list_id=l.id) }}">Delete</a>

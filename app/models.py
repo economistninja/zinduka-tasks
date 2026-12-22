@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
 
 from flask_login import UserMixin
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import db, login_manager
@@ -17,7 +19,7 @@ class User(UserMixin, db.Model):
     )
 
     lists = db.relationship(
-        "TodoList", back_populates="owner", cascade="all, delete-orphan", passive_deletes=True
+        "TodoList", back_populates="owner", cascade="all, delete-orphan"
     )
 
     def set_password(self, password):
@@ -40,8 +42,44 @@ class TodoList(db.Model):
     )
 
     owner = db.relationship("User", back_populates="lists")
+    items = db.relationship(
+        "Item",
+        back_populates="todo_list",
+        cascade="all, delete-orphan",
+        # Open items first, done items at the bottom; oldest first within each group.
+        order_by=lambda: (Item.done, Item.created_at, Item.id),
+    )
+
+    @property
+    def open_count(self):
+        return sum(1 for item in self.items if not item.done)
+
+
+class Item(db.Model):
+    __tablename__ = "items"
+
+    id = db.Column(db.Integer, primary_key=True)
+    list_id = db.Column(
+        db.Integer, db.ForeignKey("lists.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    text = db.Column(db.String(500), nullable=False)
+    done = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(
+        db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+    todo_list = db.relationship("TodoList", back_populates="items")
 
 
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))
+
+
+@event.listens_for(Engine, "connect")
+def _enable_sqlite_foreign_keys(dbapi_connection, _record):
+    # SQLite ignores foreign keys unless asked; make local dev behave like Postgres.
+    if type(dbapi_connection).__module__.startswith("sqlite3"):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()

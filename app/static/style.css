@@ -49,3 +49,22 @@ button.primary:hover { background: var(--accent-dark); }
 button.danger-button { background: var(--error); }
 button.danger-button:hover { background: #8f1c13; }
 .empty { margin: 0; }
+.list-title { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.badge { font-size: .8rem; font-weight: 600; padding: .1rem .55rem; border-radius: 999px;
+         background: var(--info-bg); color: var(--accent-dark); white-space: nowrap; }
+.badge-zero { background: var(--ok-bg); color: var(--ok); }
+.list-header { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.list-header h1 { margin: 0; overflow-wrap: anywhere; }
+.list-actions { margin: .4rem 0 1.25rem; }
+.items { list-style: none; padding: 0; margin: 0; }
+.item { display: flex; align-items: center; gap: .75rem; padding: .6rem 0;
+        border-top: 1px solid var(--border); }
+.item-text { flex: 1; overflow-wrap: anywhere; }
+.item .actions { align-items: center; }
+.check { width: 1.5rem; height: 1.5rem; flex: none; border: 2px solid var(--border);
+         border-radius: 50%; background: var(--card); color: #fff; font-weight: 700;
+         font-size: .85rem; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.check:hover { border-color: var(--accent); }
+.item.done .check { background: var(--ok); border-color: var(--ok); }
+.item.done .item-text { text-decoration: line-through; color: var(--muted); }
+.link-button.danger { color: var(--error); }

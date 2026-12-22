@@ -1,13 +1,55 @@
 {% extends "base.html" %}
+{% from "_field.html" import field %}
+{% from "_open_count.html" import open_badge %}
 {% block title %}{{ todo_list.name }} · Zinduka Tasks{% endblock %}
 {% block content %}
 <p><a href="{{ url_for('lists.index') }}">← All lists</a></p>
 <section class="card">
-  <h1>{{ todo_list.name }}</h1>
-  <p class="muted">Tasks for this list are coming next.</p>
-  <p class="actions">
-    <a href="{{ url_for('lists.rename', list_id=todo_list.id) }}">Rename</a>
-    <a class="danger" href="{{ url_for('lists.delete', list_id=todo_list.id) }}">Delete</a>
+  <div class="list-header">
+    <h1>{{ todo_list.name }}</h1>
+    {{ open_badge(todo_list.open_count, todo_list.items|length) }}
+  </div>
+  <p class="actions list-actions">
+    <a href="{{ url_for('lists.rename', list_id=todo_list.id) }}">Rename list</a>
+    <a class="danger" href="{{ url_for('lists.delete', list_id=todo_list.id) }}">Delete list</a>
   </p>
+
+  <form method="post" action="{{ url_for('lists.add_item', list_id=todo_list.id) }}"
+        class="create-row" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.text, "off") }}
+    <button type="submit" class="primary">Add item</button>
+  </form>
+
+  {% if todo_list.items %}
+    <ul class="items">
+      {% for item in todo_list.items %}
+        <li class="item{% if item.done %} done{% endif %}">
+          <form method="post" class="inline"
+                action="{{ url_for('lists.toggle_item', list_id=todo_list.id, item_id=item.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="check" aria-pressed="{{ 'true' if item.done else 'false' }}"
+                    aria-label="{{ 'Mark not done' if item.done else 'Mark done' }}: {{ item.text }}"
+                    title="{{ 'Mark not done' if item.done else 'Mark done' }}">
+              {%- if item.done %}✓{% endif -%}
+            </button>
+          </form>
+          <span class="item-text">{{ item.text }}</span>
+          <span class="actions">
+            <a href="{{ url_for('lists.edit_item', list_id=todo_list.id, item_id=item.id) }}"
+               aria-label="Edit: {{ item.text }}">Edit</a>
+            <form method="post" class="inline"
+                  action="{{ url_for('lists.delete_item', list_id=todo_list.id, item_id=item.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="link-button danger"
+                      aria-label="Delete: {{ item.text }}">Delete</button>
+            </form>
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted empty">This list is empty. Add your first item above.</p>
+  {% endif %}
 </section>
 {% endblock %}

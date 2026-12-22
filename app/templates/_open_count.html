@@ -1,0 +1,5 @@
+{% macro open_badge(open, total=None) %}
+  <span class="badge{% if open == 0 %} badge-zero{% endif %}">
+    {%- if open == 0 and total %}All done{% else %}{{ open }} open{% endif -%}
+  </span>
+{% endmacro %}

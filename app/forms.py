@@ -51,5 +51,16 @@ class ListNameForm(FlaskForm):
     )
 
 
+class ItemForm(FlaskForm):
+    text = StringField(
+        "Item",
+        filters=[_strip],
+        validators=[
+            DataRequired(message="Item text is required."),
+            Length(max=500, message="Item text must be 500 characters or fewer."),
+        ],
+    )
+
+
 class ConfirmForm(FlaskForm):
     """Empty form: only carries the CSRF token for destructive POSTs."""
