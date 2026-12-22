@@ -51,7 +51,8 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
     # In production (FORCE_HTTPS=1): redirect HTTP to HTTPS, send HSTS, and
     # only send the session cookie over HTTPS.
-    FORCE_HTTPS = os.environ.get("FORCE_HTTPS") == "1"
+    # On by default on Vercel (always HTTPS); FORCE_HTTPS=0 turns it off.
+    FORCE_HTTPS = os.environ.get("FORCE_HTTPS", "1" if os.environ.get("VERCEL") == "1" else "0") == "1"
     SESSION_COOKIE_SECURE = FORCE_HTTPS
     # We don't use Flask-Login's separate "remember me" cookie.
     REMEMBER_COOKIE_DURATION = timedelta(seconds=0)

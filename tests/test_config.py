@@ -55,6 +55,22 @@ class VercelTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "DATABASE_URL"):
                 create_app()
 
+    def test_force_https_defaults_on_for_vercel(self):
+        import importlib
+        import app.config as cfg
+        try:
+            for env, expected in [({"VERCEL": "1"}, True), ({"VERCEL": "1", "FORCE_HTTPS": "0"}, False),
+                                  ({}, False), ({"FORCE_HTTPS": "1"}, True)]:
+                with mock.patch.dict(os.environ, env, clear=False):
+                    for k in ("VERCEL", "FORCE_HTTPS"):
+                        if k not in env:
+                            os.environ.pop(k, None)
+                    importlib.reload(cfg)
+                    self.assertIs(cfg.Config.FORCE_HTTPS, expected, env)
+                    self.assertIs(cfg.Config.SESSION_COOKIE_SECURE, expected, env)
+        finally:
+            importlib.reload(cfg)
+
     def test_wsgi_module_exposes_flask_app(self):
         # Config reads the environment at import time, so patch it directly.
         with mock.patch("app.config.Config.SECRET_KEY", "x"), \
