@@ -2,10 +2,11 @@
 
 A simple to-do list web app with user accounts, built by **Team Zinduka** for the ATF AI Challenge warm-up.
 
-- **Live app:** https://zinduka-tasks.vercel.app <!-- update if Vercel assigns a different URL -->
+- **Live app:** https://zinduka-tasks.vercel.app
 - **Source:** https://github.com/economistninja/zinduka-tasks
+- **Hosting:** Hosted on Vercel, database on Neon (Frankfurt). The app's functions also run in Frankfurt (`fra1`), next to the database.
 
-## What it does
+## What we built
 
 - **Accounts:** sign up with email and password, log in, log out. You stay logged in across refreshes for 7 days or until you log out.
 - **Lists:** create, rename and delete lists (deleting asks you to confirm first). You only ever see your own lists.
@@ -38,23 +39,35 @@ wsgi.py         entrypoint: exposes `app` (auto-detected by Vercel; `gunicorn ws
 
 ## Run it locally
 
-You need Python 3.12 or newer and git. No database server is needed: locally the app uses a SQLite file.
+You need **Python 3.12 or newer** and **git**. No database server is needed: locally the app stores data in a SQLite file (`instance/app.db`), created on first run.
+
+### Windows (PowerShell)
+
+```powershell
+git clone https://github.com/economistninja/zinduka-tasks.git
+cd zinduka-tasks
+python -m venv .venv
+.venv\Scripts\Activate.ps1          # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+pip install -r requirements.txt
+copy .env.example .env
+flask --app wsgi run --debug
+```
+
+### Linux / macOS
 
 ```bash
 git clone https://github.com/economistninja/zinduka-tasks.git
 cd zinduka-tasks
-python -m venv .venv
-# Windows (PowerShell): .venv\Scripts\Activate.ps1
-# Windows (Git Bash):   source .venv/Scripts/activate
-# macOS / Linux:        source .venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env          # Windows PowerShell: copy .env.example .env
+cp .env.example .env
 flask --app wsgi run --debug
 ```
 
-Open http://127.0.0.1:5000, sign up, and you're in. The database is created automatically at `instance/app.db`.
+Then open http://127.0.0.1:5000 and sign up.
 
-To use Postgres locally instead, set `DATABASE_URL` in `.env` (see [.env.example](.env.example)).
+`.env` holds local settings only and is git-ignored. To try the app against Postgres instead of SQLite, set `DATABASE_URL` in it (see [.env.example](.env.example)).
 
 ### Tests
 
@@ -95,11 +108,13 @@ The tests cover sign-up, login and logout; lists and items; per-user isolation (
 - **Login throttling:** 5 failed attempts per email and IP lock that pair out for 15 minutes. Error messages don't reveal whether an email is registered.
 - **Headers:** a strict Content-Security-Policy (no scripts at all), `X-Frame-Options: DENY`, `nosniff`, and `Cache-Control: no-store` on signed-in pages, so the Back button doesn't reveal lists after logout.
 
-## Known limitations
+## Known issues
 
-- The login throttle is kept in memory for each instance. On serverless, instances come and go and each keeps its own count, so it slows casual guessing but is not a hard limit. A shared store (Postgres or Redis) would make it exact.
-- Tables are created at startup (`db.create_all()`). If the schema starts changing, the next step would be migrations (Alembic).
-- After a period without traffic, the first request takes a little longer (a serverless cold start, plus Neon waking up).
+- **Login throttling is approximate on Vercel.** Failed logins are counted in memory per serverless instance, so the 5-attempt lockout slows down password guessing but isn't a hard limit. A shared store (a Postgres table or Redis) would make it exact.
+- **First request after a quiet period is slow** (a few seconds): a serverless cold start plus Neon waking its compute. Later requests are fast.
+- **Accounts can't be deleted or have their password reset** from the app. There's no email sending, so no "forgot password" flow.
+- **Schema changes need a migration.** Tables are created automatically on first run, but `create_all` never alters existing tables, so new columns must be added by an explicit migration.
+- **Forms need the browser's `Referer` header over HTTPS** (part of CSRF protection). Every normal browser sends it, but a privacy extension that strips it will cause "Bad Request" on form submits.
 
 ## Team
 
