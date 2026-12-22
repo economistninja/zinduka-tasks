@@ -31,6 +31,8 @@ def _add_column(table, column, ddl_type):
 # (version, function). Append only; never edit or reorder applied ones.
 MIGRATIONS = [
     ("0001_items_due_date", _add_column("items", "due_date", "DATE")),
+    # NULL means "not reordered yet": such items sort by id, i.e. creation order.
+    ("0002_items_position", _add_column("items", "position", "INTEGER")),
 ]
 
 

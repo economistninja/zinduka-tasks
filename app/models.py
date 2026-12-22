@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from flask_login import UserMixin
-from sqlalchemy import event
+from sqlalchemy import event, func
 from sqlalchemy.engine import Engine
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -46,8 +46,9 @@ class TodoList(db.Model):
         "Item",
         back_populates="todo_list",
         cascade="all, delete-orphan",
-        # Open items first, done items at the bottom; oldest first within each group.
-        order_by=lambda: (Item.done, Item.created_at, Item.id),
+        # Open items first, done items at the bottom; within each group the
+        # user's manual order, and creation order for items never moved.
+        order_by=lambda: (Item.done, func.coalesce(Item.position, Item.id), Item.id),
     )
 
     @property
@@ -70,6 +71,10 @@ class Item(db.Model):
     done = db.Column(db.Boolean, nullable=False, default=False)
     # Added by migration 0001_items_due_date; nullable, so old rows stay valid.
     due_date = db.Column(db.Date, nullable=True)
+    # Added by migration 0002_items_position. NULL sorts as the item's id,
+    # which keeps never-reordered items (and new ones, at the bottom) in
+    # creation order. Reordering numbers every item in the list 1..n.
+    position = db.Column(db.Integer, nullable=True)
     created_at = db.Column(
         db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
     )

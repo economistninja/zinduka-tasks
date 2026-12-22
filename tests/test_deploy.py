@@ -61,7 +61,8 @@ class HeaderTests(Cleanup):
         h = self.client.get("/login").headers
         self.assertEqual(h["X-Frame-Options"], "DENY")
         self.assertEqual(h["X-Content-Type-Options"], "nosniff")
-        self.assertIn("script-src 'none'", h["Content-Security-Policy"])
+        self.assertIn("script-src 'self'", h["Content-Security-Policy"])
+        self.assertNotIn("unsafe-inline", h["Content-Security-Policy"])
         self.assertNotIn("Strict-Transport-Security", h)  # only when FORCE_HTTPS
 
     def test_no_https_redirect_locally(self):

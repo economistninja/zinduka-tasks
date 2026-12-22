@@ -46,10 +46,10 @@
         {%- else %}No completed items yet.{% endif -%}
       </p>
     {% endif %}
-    <ul class="items">
+    <ul class="items" data-reorderable>
       {% for item in visible %}
         {% set due = item.due_status(today) %}
-        <li class="item{% if item.done %} done{% endif %}{% if due == 'overdue' %} overdue{% endif %}">
+        <li class="item{% if item.done %} done{% endif %}{% if due == 'overdue' %} overdue{% endif %}" data-id="{{ item.id }}" id="item-{{ item.id }}">
           <form method="post" class="inline"
                 action="{{ url_for('lists.toggle_item', list_id=todo_list.id, item_id=item.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -73,6 +73,16 @@
             {% endif %}
           </div>
           <span class="actions">
+            {% for direction, edge, arrow in [("up", "first", "↑"), ("down", "last", "↓")] %}
+              <form method="post" class="inline"
+                    action="{{ url_for('lists.move_item', list_id=todo_list.id, item_id=item.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="show" value="{{ show }}">
+                <input type="hidden" name="direction" value="{{ direction }}">
+                <button type="submit" class="icon-button" data-move="{{ direction }}" aria-label="Move {{ direction }}: {{ item.text }}"
+                        title="Move {{ direction }}"{% if (edge, item.id) in edges %} disabled{% endif %}>{{ arrow }}</button>
+              </form>
+            {% endfor %}
             <a href="{{ url_for('lists.edit_item', list_id=todo_list.id, item_id=item.id, show=show if show != 'all' else None) }}"
                aria-label="Edit: {{ item.text }}">Edit</a>
             <form method="post" class="inline"
@@ -86,8 +96,18 @@
         </li>
       {% endfor %}
     </ul>
+    <form method="post" id="reorder-form" hidden
+          action="{{ url_for('lists.reorder', list_id=todo_list.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="show" value="{{ show }}">
+      <input type="hidden" name="order" value="">
+    </form>
   {% else %}
     <p class="muted empty">This list is empty. Add your first item above.</p>
   {% endif %}
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='reorder.js') }}" defer></script>
 {% endblock %}

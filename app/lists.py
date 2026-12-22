@@ -84,11 +84,12 @@ def _current_filter(value):
     return value if value in FILTERS else "all"
 
 
-def _back_to_list(todo_list, show=None):
+def _back_to_list(todo_list, show=None, anchor=None):
     show = _current_filter(show)
-    if show == "all":
-        return redirect(url_for("lists.show", list_id=todo_list.id))
-    return redirect(url_for("lists.show", list_id=todo_list.id, show=show))
+    args = {"list_id": todo_list.id, "_anchor": anchor}
+    if show != "all":
+        args["show"] = show
+    return redirect(url_for("lists.show", **args))
 
 
 def _render_list(todo_list, form, show="all", status=200):
@@ -99,9 +100,14 @@ def _render_list(todo_list, form, show="all", status=200):
         visible = [i for i in todo_list.items if i.done]
     else:
         visible = list(todo_list.items)
+    # First/last within its group (open or done), for the move buttons.
+    edges = set()
+    for group in ([i for i in todo_list.items if not i.done], [i for i in todo_list.items if i.done]):
+        if group:
+            edges.add(("first", group[0].id)); edges.add(("last", group[-1].id))
     return render_template(
         "lists/show.html", todo_list=todo_list, form=form, show=show, visible=visible,
-        today=today(),
+        today=today(), edges=edges,
     ), status
 
 
@@ -239,3 +245,63 @@ def clear_completed(list_id):
     return render_template(
         "lists/clear_completed.html", form=form, todo_list=todo_list, done_items=done_items
     )
+
+
+# --- Reordering --------------------------------------------------------------
+
+
+def _save_order(items):
+    """Number items 1..n in this order, open items always before done ones."""
+    ordered = [i for i in items if not i.done] + [i for i in items if i.done]
+    for n, item in enumerate(ordered, 1):
+        item.position = n
+
+
+@bp.route("/<int:list_id>/items/<int:item_id>/move", methods=["POST"])
+@login_required
+def move_item(list_id, item_id):
+    """Move an item one place up or down within its group (works without JS)."""
+    item = _own_item_or_404(list_id, item_id)
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    direction = request.form.get("direction")
+    if direction not in ("up", "down"):
+        abort(400)
+    items = list(item.todo_list.items)
+    group = [i for i in items if i.done == item.done]
+    k = group.index(item)
+    j = k - 1 if direction == "up" else k + 1
+    if 0 <= j < len(group):
+        group[k], group[j] = group[j], group[k]
+        others = [i for i in items if i.done != item.done]
+        _save_order(group + others)
+        db.session.commit()
+    # Land back on the moved item, so keyboard users can keep moving it.
+    return _back_to_list(item.todo_list, request.form.get("show"), anchor=f"item-{item.id}")
+
+
+@bp.route("/<int:list_id>/reorder", methods=["POST"])
+@login_required
+def reorder(list_id):
+    """Save a drag-and-drop order: `order` is the visible items' ids, top to bottom.
+
+    Only items in this list are accepted. With a filter on, the visible
+    items take each other's places and hidden items stay where they were.
+    """
+    todo_list = _own_list_or_404(list_id)
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    try:
+        ids = [int(x) for x in request.form.get("order", "").split(",") if x.strip()]
+    except ValueError:
+        abort(400)
+    items = list(todo_list.items)
+    by_id = {i.id: i for i in items}
+    if not ids or len(ids) != len(set(ids)) or not set(ids) <= by_id.keys():
+        abort(400)
+    slots = [k for k, i in enumerate(items) if i.id in set(ids)]
+    for slot, item_id in zip(slots, ids):
+        items[slot] = by_id[item_id]
+    _save_order(items)
+    db.session.commit()
+    return _back_to_list(todo_list, request.form.get("show"))

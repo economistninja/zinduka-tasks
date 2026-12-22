@@ -126,3 +126,15 @@ button, .check, .actions a { touch-action: manipulation; }
   .item-row.create-row { align-items: stretch; }
   .item-row .field-date { flex-basis: auto; }
 }
+
+/* --- Reordering -------------------------------------------------------- */
+.icon-button { min-width: 2rem; min-height: 2rem; padding: 0 .3rem; font: inherit; font-size: 1.1rem; font-weight: 700;
+               line-height: 1; color: var(--accent); background: var(--card);
+               border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+.icon-button:hover:not(:disabled) { border-color: var(--accent); }
+.icon-button:disabled { color: var(--border); cursor: default; }
+.item.draggable { cursor: grab; }
+.item.dragging { opacity: .5; }
+@media (max-width: 560px) {
+  .icon-button { min-width: 2.75rem; min-height: 2.75rem; }
+}

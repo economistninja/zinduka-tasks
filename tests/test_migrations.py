@@ -77,7 +77,8 @@ def test_upgrade_adds_column_and_keeps_every_row(old_db):
     app = _start(old_db)
     with app.app_context():
         cols = {c["name"] for c in sa.inspect(db.engine).get_columns("items")}
-        assert "due_date" in cols
+        assert {"due_date", "position"} <= cols
+        assert db.session.execute(sa.text("SELECT COUNT(*) FROM items WHERE position IS NOT NULL")).scalar() == 0
         rows = db.session.execute(sa.text(
             "SELECT id, text, done, due_date FROM items ORDER BY id")).all()
         assert [(r.id, r.text, bool(r.done), r.due_date) for r in rows] == [
@@ -98,6 +99,10 @@ def test_upgraded_db_works_with_the_app(old_db):
         db.session.add(Item(text="New after upgrade", list_id=1))
         db.session.commit()
         assert db.session.get(Item, 1).due_date.year == 2030
+        from app.models import TodoList
+        # Never-reordered rows keep creation order; the new item is last.
+        texts = [i.text for i in db.session.get(TodoList, 1).items if not i.done]
+        assert texts == ["Item 1", "Item 3", "Item 5", "New after upgrade"]
         db.session.remove(); db.engine.dispose()
 
 

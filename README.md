@@ -113,7 +113,7 @@ To run them against Postgres instead of SQLite, set `TEST_DATABASE_URL` to an em
 - **Data isolation:** every list and item lookup is filtered by the logged-in user. Another user's list or item returns the same 404 as one that doesn't exist. Ownership comes from the session, never from the request.
 - **CSRF tokens** are required on every form, including logout, toggle and delete, which are POST-only.
 - **Login throttling:** 5 failed attempts per email and IP lock that pair out for 15 minutes. Error messages don't reveal whether an email is registered.
-- **Headers:** a strict Content-Security-Policy (no scripts at all), `X-Frame-Options: DENY`, `nosniff`, and `Cache-Control: no-store` on signed-in pages, so the Back button doesn't reveal lists after logout.
+- **Headers:** a strict Content-Security-Policy (only the app's own script file; no inline scripts), `X-Frame-Options: DENY`, `nosniff`, and `Cache-Control: no-store` on signed-in pages, so the Back button doesn't reveal lists after logout.
 
 ## Known issues
 
