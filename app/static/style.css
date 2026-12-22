@@ -1,0 +1,37 @@
+:root {
+  --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #5d6677;
+  --border: #d9dde5; --accent: #2f6fde; --accent-dark: #2358b5;
+  --error: #b42318; --error-bg: #fdecea; --ok: #1f7a45; --ok-bg: #e7f6ed;
+  --info-bg: #eaf1fd;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+       background: var(--bg); color: var(--text); }
+a { color: var(--accent); }
+.topbar { display: flex; justify-content: space-between; align-items: center;
+          padding: .75rem 1.25rem; background: var(--card); border-bottom: 1px solid var(--border); }
+.brand { font-weight: 700; text-decoration: none; color: var(--text); }
+.topbar nav { display: flex; gap: 1rem; align-items: center; }
+.who { color: var(--muted); font-size: .9rem; }
+.inline { display: inline; margin: 0; }
+.link-button { background: none; border: 0; padding: 0; color: var(--accent);
+               font: inherit; cursor: pointer; text-decoration: underline; }
+.container { max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; }
+.auth { max-width: 400px; margin: 0 auto; }
+h1 { margin-top: 0; font-size: 1.5rem; }
+.field { margin-bottom: 1rem; }
+.field label { display: block; font-weight: 600; margin-bottom: .3rem; }
+.field input { width: 100%; padding: .6rem .7rem; font: inherit;
+               border: 1px solid var(--border); border-radius: 6px; }
+.field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.has-error input { border-color: var(--error); }
+.field-error { color: var(--error); font-size: .9rem; margin: .3rem 0 0; }
+button.primary { width: 100%; padding: .65rem; font: inherit; font-weight: 600; color: #fff;
+                 background: var(--accent); border: 0; border-radius: 6px; cursor: pointer; }
+button.primary:hover { background: var(--accent-dark); }
+.muted { color: var(--muted); }
+.flash { padding: .7rem .9rem; border-radius: 6px; margin-bottom: 1rem; }
+.flash-error { background: var(--error-bg); color: var(--error); }
+.flash-success { background: var(--ok-bg); color: var(--ok); }
+.flash-info { background: var(--info-bg); }
