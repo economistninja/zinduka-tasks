@@ -10,6 +10,6 @@
     {{ field(form.text, "off") }}
     <button type="submit" class="primary">Save</button>
   </form>
-  <p class="muted"><a href="{{ url_for('lists.show', list_id=item.list_id) }}">Cancel</a></p>
+  <p class="muted"><a href="{{ url_for('lists.show', list_id=item.list_id, show=show if show != 'all' else None) }}">Cancel</a></p>
 </section>
 {% endblock %}

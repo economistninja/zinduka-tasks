@@ -51,8 +51,32 @@ def _own_lists_with_open_counts():
     ).all()
 
 
-def _back_to_list(todo_list):
-    return redirect(url_for("lists.show", list_id=todo_list.id))
+FILTERS = ("all", "open", "done")
+
+
+def _current_filter(value):
+    """The list filter from a query string or form field; anything unknown is "all"."""
+    return value if value in FILTERS else "all"
+
+
+def _back_to_list(todo_list, show=None):
+    show = _current_filter(show)
+    if show == "all":
+        return redirect(url_for("lists.show", list_id=todo_list.id))
+    return redirect(url_for("lists.show", list_id=todo_list.id, show=show))
+
+
+def _render_list(todo_list, form, show="all", status=200):
+    show = _current_filter(show)
+    if show == "open":
+        visible = [i for i in todo_list.items if not i.done]
+    elif show == "done":
+        visible = [i for i in todo_list.items if i.done]
+    else:
+        visible = list(todo_list.items)
+    return render_template(
+        "lists/show.html", todo_list=todo_list, form=form, show=show, visible=visible
+    ), status
 
 
 @bp.route("/", methods=["GET", "POST"])
@@ -76,9 +100,7 @@ def index():
 @login_required
 def show(list_id):
     todo_list = _own_list_or_404(list_id)
-    return render_template(
-        "lists/show.html", todo_list=todo_list, form=ItemForm()
-    )
+    return _render_list(todo_list, ItemForm(), request.args.get("show"))
 
 
 @bp.route("/<int:list_id>/edit", methods=["GET", "POST"])
@@ -119,14 +141,14 @@ def delete(list_id):
 def add_item(list_id):
     todo_list = _own_list_or_404(list_id)
     form = ItemForm()
+    show = _current_filter(request.form.get("show"))
     if form.validate_on_submit():
         db.session.add(Item(text=form.text.data, todo_list=todo_list))
         db.session.commit()
-        return _back_to_list(todo_list)
+        # A new item is open, so don't return to a view that would hide it.
+        return _back_to_list(todo_list, "all" if show == "done" else show)
     # Re-show the list page with the error under the "add item" box.
-    return render_template(
-        "lists/show.html", todo_list=todo_list, form=form
-    ), 400
+    return _render_list(todo_list, form, show, status=400)
 
 
 @bp.route("/<int:list_id>/items/<int:item_id>/edit", methods=["GET", "POST"])
@@ -138,10 +160,12 @@ def edit_item(list_id, item_id):
         item.text = form.text.data
         db.session.commit()
         flash("Item updated.", "success")
-        return _back_to_list(item.todo_list)
+        return _back_to_list(item.todo_list, request.args.get("show"))
 
     status = 400 if request.method == "POST" else 200
-    return render_template("lists/edit_item.html", form=form, item=item), status
+    return render_template(
+        "lists/edit_item.html", form=form, item=item, show=_current_filter(request.args.get("show"))
+    ), status
 
 
 @bp.route("/<int:list_id>/items/<int:item_id>/toggle", methods=["POST"])
@@ -152,7 +176,7 @@ def toggle_item(list_id, item_id):
         abort(400)
     item.done = not item.done
     db.session.commit()
-    return _back_to_list(item.todo_list)
+    return _back_to_list(item.todo_list, request.form.get("show"))
 
 
 @bp.route("/<int:list_id>/items/<int:item_id>/delete", methods=["POST"])
@@ -165,4 +189,26 @@ def delete_item(list_id, item_id):
     db.session.delete(item)
     db.session.commit()
     flash("Item deleted.", "info")
-    return _back_to_list(todo_list)
+    return _back_to_list(todo_list, request.form.get("show"))
+
+
+@bp.route("/<int:list_id>/clear-completed", methods=["GET", "POST"])
+@login_required
+def clear_completed(list_id):
+    # GET shows the confirmation page; only the confirmed POST deletes.
+    todo_list = _own_list_or_404(list_id)
+    done_items = [i for i in todo_list.items if i.done]
+    form = ConfirmForm()
+    if form.validate_on_submit():
+        for item in done_items:
+            db.session.delete(item)
+        db.session.commit()
+        n = len(done_items)
+        flash(f"Cleared {n} completed item{'s' if n != 1 else ''}.", "info")
+        return _back_to_list(todo_list)
+    if not done_items:
+        flash("There are no completed items to clear.", "info")
+        return _back_to_list(todo_list)
+    return render_template(
+        "lists/clear_completed.html", form=form, todo_list=todo_list, done_items=done_items
+    )

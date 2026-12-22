@@ -17,20 +17,41 @@
   <form method="post" action="{{ url_for('lists.add_item', list_id=todo_list.id) }}"
         class="create-row" novalidate>
     {{ form.hidden_tag() }}
+    <input type="hidden" name="show" value="{{ show }}">
     {{ field(form.text, "off") }}
     <button type="submit" class="primary">Add item</button>
   </form>
 
   {% if todo_list.items %}
-    {% if todo_list.items|selectattr("done")|list|length == 0 %}
+    {% set counts = {"all": todo_list.items|length, "open": todo_list.open_count, "done": todo_list.done_count} %}
+    <div class="list-toolbar">
+      <nav class="filters" aria-label="Show items">
+        {% for key, label in [("all", "All"), ("open", "Open"), ("done", "Done")] %}
+          <a href="{{ url_for('lists.show', list_id=todo_list.id, show=key if key != 'all' else None) }}"
+             class="filter{% if show == key %} active{% endif %}"
+             {% if show == key %}aria-current="page"{% endif %}>{{ label }} <span class="filter-count">{{ counts[key] }}</span></a>
+        {% endfor %}
+      </nav>
+      {% if todo_list.done_count %}
+        <a class="danger clear-link" href="{{ url_for('lists.clear_completed', list_id=todo_list.id) }}">Clear completed</a>
+      {% endif %}
+    </div>
+    {% if todo_list.done_count == 0 and show != "done" %}
       <p class="muted hint">Tip: tap the circle next to an item to tick it off.</p>
     {% endif %}
+    {% if not visible %}
+      <p class="muted empty">
+        {%- if show == "open" %}No open items. Everything here is done!
+        {%- else %}No completed items yet.{% endif -%}
+      </p>
+    {% endif %}
     <ul class="items">
-      {% for item in todo_list.items %}
+      {% for item in visible %}
         <li class="item{% if item.done %} done{% endif %}">
           <form method="post" class="inline"
                 action="{{ url_for('lists.toggle_item', list_id=todo_list.id, item_id=item.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="show" value="{{ show }}">
             <button type="submit" class="check" aria-pressed="{{ 'true' if item.done else 'false' }}"
                     aria-label="{{ 'Mark not done' if item.done else 'Mark done' }}: {{ item.text }}"
                     title="{{ 'Mark not done' if item.done else 'Mark done' }}">
@@ -39,11 +60,12 @@
           </form>
           <span class="item-text">{{ item.text }}</span>
           <span class="actions">
-            <a href="{{ url_for('lists.edit_item', list_id=todo_list.id, item_id=item.id) }}"
+            <a href="{{ url_for('lists.edit_item', list_id=todo_list.id, item_id=item.id, show=show if show != 'all' else None) }}"
                aria-label="Edit: {{ item.text }}">Edit</a>
             <form method="post" class="inline"
                   action="{{ url_for('lists.delete_item', list_id=todo_list.id, item_id=item.id) }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="show" value="{{ show }}">
               <button type="submit" class="link-button danger"
                       aria-label="Delete: {{ item.text }}">Delete</button>
             </form>

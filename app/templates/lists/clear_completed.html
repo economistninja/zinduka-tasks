@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Clear completed items · Zinduka Tasks{% endblock %}
+{% block content %}
+<section class="card auth">
+  <h1>Clear completed items?</h1>
+  <p>
+    {% if done_items|length == 1 %}This completed item{% else %}These {{ done_items|length }} completed items{% endif %}
+    in “<strong>{{ todo_list.name }}</strong>” will be permanently deleted. Open items are kept.
+  </p>
+  <ul class="confirm-list">
+    {% for item in done_items[:10] %}<li>{{ item.text }}</li>{% endfor %}
+    {% if done_items|length > 10 %}<li class="muted">…and {{ done_items|length - 10 }} more</li>{% endif %}
+  </ul>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    <button type="submit" class="primary danger-button">Yes, clear {{ done_items|length }} item{{ "s" if done_items|length != 1 }}</button>
+  </form>
+  <p class="muted"><a href="{{ url_for('lists.show', list_id=todo_list.id) }}">Cancel, keep them</a></p>
+</section>
+{% endblock %}

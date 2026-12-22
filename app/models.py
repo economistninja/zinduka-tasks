@@ -54,6 +54,10 @@ class TodoList(db.Model):
     def open_count(self):
         return sum(1 for item in self.items if not item.done)
 
+    @property
+    def done_count(self):
+        return sum(1 for item in self.items if item.done)
+
 
 class Item(db.Model):
     __tablename__ = "items"
