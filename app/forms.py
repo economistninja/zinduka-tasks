@@ -1,5 +1,5 @@
 from flask_wtf import FlaskForm
-from wtforms import EmailField, PasswordField
+from wtforms import EmailField, PasswordField, StringField
 from wtforms.validators import DataRequired, EqualTo, Length, Regexp
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
@@ -38,3 +38,18 @@ class SignupForm(FlaskForm):
 class LoginForm(FlaskForm):
     email = EmailField("Email", filters=[_strip], validators=[DataRequired(message="Email is required.")])
     password = PasswordField("Password", validators=[DataRequired(message="Password is required.")])
+
+
+class ListNameForm(FlaskForm):
+    name = StringField(
+        "List name",
+        filters=[_strip],
+        validators=[
+            DataRequired(message="List name is required."),
+            Length(max=100, message="List name must be 100 characters or fewer."),
+        ],
+    )
+
+
+class ConfirmForm(FlaskForm):
+    """Empty form: only carries the CSRF token for destructive POSTs."""

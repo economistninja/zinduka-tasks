@@ -1,8 +1,30 @@
 {% extends "base.html" %}
+{% from "_field.html" import field %}
 {% block title %}My lists · Zinduka Tasks{% endblock %}
 {% block content %}
 <section class="card">
   <h1>My lists</h1>
-  <p class="muted">You're signed in. To-do lists are coming next.</p>
+
+  <form method="post" class="create-row" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.name, "off") }}
+    <button type="submit" class="primary">Create list</button>
+  </form>
+
+  {% if lists %}
+    <ul class="lists">
+      {% for l in lists %}
+        <li>
+          <a class="list-name" href="{{ url_for('lists.show', list_id=l.id) }}">{{ l.name }}</a>
+          <span class="actions">
+            <a href="{{ url_for('lists.rename', list_id=l.id) }}">Rename</a>
+            <a class="danger" href="{{ url_for('lists.delete', list_id=l.id) }}">Delete</a>
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted empty">You don't have any lists yet. Create your first one above.</p>
+  {% endif %}
 </section>
 {% endblock %}

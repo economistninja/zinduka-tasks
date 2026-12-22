@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_field.html" import field %}
+{% block title %}Rename list · Zinduka Tasks{% endblock %}
+{% block content %}
+<section class="card auth">
+  <h1>Rename list</h1>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.name, "off") }}
+    <button type="submit" class="primary">Save</button>
+  </form>
+  <p class="muted"><a href="{{ url_for('lists.index') }}">Cancel</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ todo_list.name }} · Zinduka Tasks{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('lists.index') }}">← All lists</a></p>
+<section class="card">
+  <h1>{{ todo_list.name }}</h1>
+  <p class="muted">Tasks for this list are coming next.</p>
+  <p class="actions">
+    <a href="{{ url_for('lists.rename', list_id=todo_list.id) }}">Rename</a>
+    <a class="danger" href="{{ url_for('lists.delete', list_id=todo_list.id) }}">Delete</a>
+  </p>
+</section>
+{% endblock %}

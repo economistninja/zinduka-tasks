@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Delete list · Zinduka Tasks{% endblock %}
+{% block content %}
+<section class="card auth">
+  <h1>Delete this list?</h1>
+  <p>“<strong>{{ todo_list.name }}</strong>” will be permanently deleted. This can't be undone.</p>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    <button type="submit" class="primary danger-button">Yes, delete list</button>
+  </form>
+  <p class="muted"><a href="{{ url_for('lists.index') }}">Cancel, keep it</a></p>
+</section>
+{% endblock %}

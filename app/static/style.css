@@ -35,3 +35,17 @@ button.primary:hover { background: var(--accent-dark); }
 .flash-error { background: var(--error-bg); color: var(--error); }
 .flash-success { background: var(--ok-bg); color: var(--ok); }
 .flash-info { background: var(--info-bg); }
+.create-row { display: flex; gap: .5rem; align-items: flex-start; margin-bottom: 1.25rem; }
+.create-row .field { flex: 1; margin: 0; }
+.create-row .field label { position: absolute; left: -9999px; }
+.create-row button.primary { width: auto; padding: .6rem 1rem; white-space: nowrap; }
+.lists { list-style: none; padding: 0; margin: 0; }
+.lists li { display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+            padding: .7rem 0; border-top: 1px solid var(--border); }
+.list-name { font-weight: 600; text-decoration: none; color: var(--text); overflow-wrap: anywhere; }
+.list-name:hover { color: var(--accent); }
+.actions { display: flex; gap: .9rem; font-size: .95rem; white-space: nowrap; }
+.danger { color: var(--error); }
+button.danger-button { background: var(--error); }
+button.danger-button:hover { background: #8f1c13; }
+.empty { margin: 0; }
