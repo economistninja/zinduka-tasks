@@ -21,6 +21,14 @@ class Config:
     PERMANENT_SESSION_LIFETIME = timedelta(days=7)
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE") == "1"
+    # In production (FORCE_HTTPS=1): redirect HTTP to HTTPS, send HSTS, and
+    # only send the session cookie over HTTPS.
+    FORCE_HTTPS = os.environ.get("FORCE_HTTPS") == "1"
+    SESSION_COOKIE_SECURE = FORCE_HTTPS
     # We don't use Flask-Login's separate "remember me" cookie.
     REMEMBER_COOKIE_DURATION = timedelta(seconds=0)
+
+    # Login throttling: this many failed attempts per email+IP inside the window
+    # locks that pair out until the window passes.
+    LOGIN_MAX_FAILURES = 5
+    LOGIN_WINDOW_SECONDS = 15 * 60

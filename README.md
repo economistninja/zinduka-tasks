@@ -1,34 +1,99 @@
 # zinduka-tasks
-ATF warm-up: to-do list web app with user accounts
 
-Built by Team Zinduka for the ATF AI Challenge warm-up.
+A simple to-do list web app with user accounts, built by **Team Zinduka** for the ATF AI Challenge warm-up.
 
-## Features
-- **Accounts:** sign up, log in, log out; the session lasts 7 days or until logout.
-- **Lists:** create, rename, delete (with a confirmation page). Each user sees only their own lists.
-- **Items:** add, edit, mark done or not done, delete. Done items are struck through and moved to the bottom.
-- **Open counts:** each list shows how many items are still open, on the overview and on the list page.
+- **Live app:** https://zinduka-tasks.onrender.com <!-- update if Render assigns a different URL -->
+- **Source:** https://github.com/economistninja/zinduka-tasks
+
+## What it does
+
+- **Accounts:** sign up with email and password, log in, log out. You stay logged in across refreshes for 7 days or until you log out.
+- **Lists:** create, rename and delete lists (deleting asks you to confirm first). You only ever see your own lists.
+- **Items:** add, edit and delete items. Tap the circle to tick an item off, and tap it again to undo. Done items are struck through and move to the bottom.
+- **Open counts:** every list shows how many items are still open.
+- Works on phones and desktop browsers. No JavaScript needed.
 
 ## Stack
-Flask · Flask-Login · SQLAlchemy (SQLite locally, Postgres in production) · Flask-WTF (CSRF) · gunicorn
 
-## Run locally
+| Part | Choice |
+|---|---|
+| Language / framework | Python 3.14, Flask 3 (server-rendered HTML) |
+| Auth | Flask-Login sessions, Werkzeug scrypt password hashing |
+| Database | Postgres on [Neon](https://neon.tech) in production; SQLite locally. SQLAlchemy ORM |
+| Forms / CSRF | Flask-WTF |
+| Hosting | [Render](https://render.com) web service (gunicorn), configured by [render.yaml](render.yaml) |
+
+```
+app/
+  __init__.py   app factory, HTTPS redirect, security headers, /healthz
+  auth.py       sign-up, login, logout
+  lists.py      lists and items (every query is scoped to the logged-in user)
+  models.py     User -> TodoList -> Item
+  throttle.py   limits failed login attempts
+  templates/    Jinja HTML
+tests/          unit tests (unittest)
+```
+
+## Run it locally
+
+You need Python 3.12 or newer and git. No database server is needed: locally the app uses a SQLite file.
+
 ```bash
-python -m venv .venv && .venv/Scripts/activate   # macOS/Linux: source .venv/bin/activate
+git clone https://github.com/economistninja/zinduka-tasks.git
+cd zinduka-tasks
+python -m venv .venv
+# Windows (PowerShell): .venv\Scripts\Activate.ps1
+# Windows (Git Bash):   source .venv/Scripts/activate
+# macOS / Linux:        source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env                              # then set SECRET_KEY
+cp .env.example .env          # Windows PowerShell: copy .env.example .env
 flask --app wsgi run --debug
 ```
 
-## Tests
+Open http://127.0.0.1:5000, sign up, and you're in. The database is created automatically at `instance/app.db`.
+
+To use Postgres locally instead, set `DATABASE_URL` in `.env` (see [.env.example](.env.example)).
+
+### Tests
+
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-## Security notes
-- Passwords hashed with Werkzeug's scrypt; never stored in plain text.
-- CSRF tokens on every form, including logout (POST only).
-- Session cookie is HttpOnly, SameSite=Lax, Secure in production, expires after 7 days.
-- Login errors don't reveal whether an email is registered; `next=` redirects are limited to this site.
-- Every list and item lookup is scoped to the logged-in user; other users' data returns 404.
-- Pages for signed-in users are sent with `Cache-Control: no-store`, so Back after logout doesn't show list data.
+The tests cover sign-up, login and logout; lists and items; per-user isolation (including URL and request-body tampering and forged cookies); server-side persistence; HTTPS, security headers and login throttling.
+
+## Deploying (Render + Neon)
+
+1. **Neon:** create a project and copy its connection string (`postgresql://…?sslmode=require`).
+2. **Render:** choose **New → Blueprint** and pick this repo. Render reads [render.yaml](render.yaml), then:
+   - asks for `DATABASE_URL`: paste the Neon connection string;
+   - generates a random `SECRET_KEY` (it is never stored in the repo);
+   - sets `FORCE_HTTPS=1`.
+3. Render builds with `pip install -r requirements.txt` and runs gunicorn. Tables are created on first start. Every push to `main` redeploys automatically.
+4. Render's health check calls `/healthz`, which also checks the database connection.
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `SECRET_KEY` | yes (prod) | Signs session cookies. The app refuses to start in production without it. |
+| `DATABASE_URL` | yes (prod) | Postgres connection string. Leave unset locally to use SQLite. |
+| `FORCE_HTTPS` | yes (prod) | `1` = redirect HTTP to HTTPS, send HSTS, and make cookies HTTPS-only. |
+
+## Security
+
+- **Passwords** are hashed with scrypt (Werkzeug) and never stored or logged in plain text. Minimum length is 8 characters.
+- **Secrets** come from environment variables only. `.env` is git-ignored, and `SECRET_KEY` is generated by Render.
+- **HTTPS everywhere:** HTTP requests are redirected to HTTPS, HSTS is sent, and the session cookie is `Secure`, `HttpOnly` and `SameSite=Lax`.
+- **Data isolation:** every list and item lookup is filtered by the logged-in user. Another user's list or item returns the same 404 as one that doesn't exist. Ownership comes from the session, never from the request.
+- **CSRF tokens** are required on every form, including logout, toggle and delete, which are POST-only.
+- **Login throttling:** 5 failed attempts per email and IP lock that pair out for 15 minutes. Error messages don't reveal whether an email is registered.
+- **Headers:** a strict Content-Security-Policy (no scripts at all), `X-Frame-Options: DENY`, `nosniff`, and `Cache-Control: no-store` on signed-in pages, so the Back button doesn't reveal lists after logout.
+
+## Known limitations
+
+- The login throttle is kept in memory for each server process, so it resets when the app restarts.
+- Tables are created at startup (`db.create_all()`). If the schema starts changing, the next step would be migrations (Alembic).
+- On Render's free plan the app sleeps after 15 minutes without traffic, and the first request then takes about a minute.
+
+## Team
+
+Team Zinduka, ATF AI Challenge warm-up.

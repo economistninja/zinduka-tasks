@@ -4,7 +4,7 @@ from flask import Blueprint, flash, redirect, render_template, request, session,
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy.exc import IntegrityError
 
-from . import db
+from . import db, throttle
 from .forms import LoginForm, SignupForm
 from .models import User
 
@@ -66,19 +66,31 @@ def login():
 
     form = LoginForm()
     error = None
+    status = 400 if request.method == "POST" else 200
     if form.validate_on_submit():
         email = _normalize_email(form.email.data)
-        user = db.session.scalar(db.select(User).filter_by(email=email))
-        # Same message for unknown email and wrong password, so attackers
-        # can't use the login form to find out who has an account.
-        if user is None or not user.check_password(form.password.data):
-            error = "Incorrect email or password."
+        key = (email, request.remote_addr)
+        wait = throttle.seconds_until_allowed(key)
+        if wait:
+            minutes = max(1, round(wait / 60))
+            error = (
+                "Too many failed login attempts. "
+                f"Please wait {minutes} minute{'s' if minutes != 1 else ''} and try again."
+            )
+            status = 429
         else:
-            next_url = _safe_next(request.args.get("next"))
-            _start_session(user)
-            return redirect(next_url or url_for("lists.index"))
+            user = db.session.scalar(db.select(User).filter_by(email=email))
+            # Same message for unknown email and wrong password, so attackers
+            # can't use the login form to find out who has an account.
+            if user is None or not user.check_password(form.password.data):
+                throttle.record_failure(key)
+                error = "Incorrect email or password."
+            else:
+                throttle.reset(key)
+                next_url = _safe_next(request.args.get("next"))
+                _start_session(user)
+                return redirect(next_url or url_for("lists.index"))
 
-    status = 400 if request.method == "POST" else 200
     return render_template("auth/login.html", form=form, error=error), status
 
 

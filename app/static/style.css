@@ -10,11 +10,11 @@ body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, s
 a { color: var(--accent); }
 .topbar { display: flex; justify-content: space-between; align-items: center;
           padding: .75rem 1.25rem; background: var(--card); border-bottom: 1px solid var(--border); }
-.brand { font-weight: 700; text-decoration: none; color: var(--text); }
+.brand { font-weight: 700; text-decoration: none; color: var(--text); white-space: nowrap; }
 .topbar nav { display: flex; gap: 1rem; align-items: center; }
 .who { color: var(--muted); font-size: .9rem; }
 .inline { display: inline; margin: 0; }
-.link-button { background: none; border: 0; padding: 0; color: var(--accent);
+.link-button { white-space: nowrap; background: none; border: 0; padding: 0; color: var(--accent);
                font: inherit; cursor: pointer; text-decoration: underline; }
 .container { max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; }
@@ -68,3 +68,26 @@ button.danger-button:hover { background: #8f1c13; }
 .item.done .check { background: var(--ok); border-color: var(--ok); }
 .item.done .item-text { text-decoration: line-through; color: var(--muted); }
 .link-button.danger { color: var(--error); }
+
+/* --- Phones ------------------------------------------------------------ */
+button, .check, .actions a { touch-action: manipulation; }
+@media (max-width: 560px) {
+  body { font-size: 17px; }
+  .topbar { padding: .6rem .9rem; gap: .5rem; }
+  .topbar nav { min-width: 0; }
+  .who { max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .container { margin: 1rem auto; padding: 0 .6rem; }
+  .card { padding: 1.1rem; border-radius: 8px; }
+  .field input { font-size: 16px; padding: .7rem; } /* 16px stops iOS zooming on focus */
+  .create-row { flex-direction: column; align-items: stretch; }
+  .create-row button.primary { width: 100%; padding: .7rem; }
+  .lists li { flex-wrap: wrap; gap: .4rem; }
+  .lists .actions { width: 100%; }
+  /* Circle on the left, text beside it, Edit/Delete underneath the text. */
+  .item { display: grid; grid-template-columns: auto 1fr; column-gap: .75rem; row-gap: .15rem; }
+  .item .actions { grid-column: 2; }
+  .check { width: 1.9rem; height: 1.9rem; } /* bigger tap target */
+  .actions { gap: 1.25rem; }
+  .actions a, .actions .link-button { padding: .25rem 0; }
+}
+.hint { font-size: .9rem; margin: 0 0 .5rem; }

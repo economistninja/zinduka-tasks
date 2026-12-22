@@ -1,0 +1,22 @@
+# Render Blueprint: New > Blueprint > pick this repo. Render reads this file,
+# creates the web service and asks for the values marked sync: false.
+services:
+  - type: web
+    name: zinduka-tasks
+    runtime: python
+    plan: free            # change to "starter" to avoid cold starts during judging
+    branch: main
+    autoDeploy: true
+    buildCommand: pip install -r requirements.txt
+    # --preload creates the tables once in the master process before workers fork.
+    startCommand: gunicorn wsgi:app --preload --workers 2 --threads 4 --bind 0.0.0.0:$PORT --access-logfile -
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.7"
+      - key: SECRET_KEY
+        generateValue: true   # Render generates a random secret; never in the repo
+      - key: DATABASE_URL
+        sync: false           # paste the Neon connection string when prompted
+      - key: FORCE_HTTPS
+        value: "1"

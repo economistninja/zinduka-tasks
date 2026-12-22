@@ -43,6 +43,7 @@ class LoginForm(FlaskForm):
 class ListNameForm(FlaskForm):
     name = StringField(
         "List name",
+        render_kw={"placeholder": "New list name, e.g. Groceries"},
         filters=[_strip],
         validators=[
             DataRequired(message="List name is required."),
@@ -54,6 +55,7 @@ class ListNameForm(FlaskForm):
 class ItemForm(FlaskForm):
     text = StringField(
         "Item",
+        render_kw={"placeholder": "Add an item, e.g. Buy milk"},
         filters=[_strip],
         validators=[
             DataRequired(message="Item text is required."),
