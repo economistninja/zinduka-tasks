@@ -1,5 +1,7 @@
 # zinduka-tasks
 
+[![tests](https://github.com/economistninja/zinduka-tasks/actions/workflows/tests.yml/badge.svg)](https://github.com/economistninja/zinduka-tasks/actions/workflows/tests.yml)
+
 A simple to-do list web app with user accounts, built by **Team Zinduka** for the ATF AI Challenge warm-up.
 
 - **Live app:** https://zinduka-tasks.vercel.app
@@ -72,10 +74,15 @@ Then open http://127.0.0.1:5000 and sign up.
 ### Tests
 
 ```bash
-python -m unittest discover -s tests -v
+pip install -r requirements-dev.txt
+python -m pytest
 ```
 
-The tests cover sign-up, login and logout; lists and items; per-user isolation (including URL and request-body tampering and forged cookies); server-side persistence; HTTPS, security headers and login throttling.
+The tests cover sign-up, login and logout errors; the signed-out redirect; list and item create, edit, tick and delete; server-side persistence; HTTPS, security headers and login throttling; and above all **per-user isolation**. [tests/test_route_isolation.py](tests/test_route_isolation.py) walks every route in the app automatically, so routes added later are covered too, and checks that another user gets 404 for every method and that nothing changes.
+
+To run them against Postgres instead of SQLite, set `TEST_DATABASE_URL` to an empty, throwaway database.
+
+**CI:** [GitHub Actions](.github/workflows/tests.yml) runs the suite on every push and pull request, twice: on SQLite and on a real Postgres 17 service.
 
 ## Deploying (Vercel + Neon)
 
