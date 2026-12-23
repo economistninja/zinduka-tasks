@@ -60,9 +60,11 @@ def create_app(config_overrides=None):
     from . import models  # noqa: F401  (register models)
     from .auth import bp as auth_bp
     from .lists import bp as lists_bp
+    from .prefs import bp as prefs_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(lists_bp)
+    app.register_blueprint(prefs_bp)
 
     @app.route("/")
     def index():

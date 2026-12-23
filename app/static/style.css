@@ -1,8 +1,41 @@
+/* Colours. Every pairing is checked for WCAG AA in tests/test_contrast.py,
+   which reads these blocks, so keep one variable per line pattern: --name: #hex; */
 :root {
-  --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #5d6677;
-  --border: #d9dde5; --accent: #2f6fde; --accent-dark: #2358b5;
-  --error: #b42318; --error-bg: #fdecea; --ok: #1f7a45; --ok-bg: #e7f6ed;
+  color-scheme: light;
+  --bg: #f6f7f9; --card: #ffffff; --text: #1d2330; --muted: #5a6374;
+  --border: #d9dde5;          /* decorative dividers only */
+  --control: #7d8799;         /* outlines that identify controls (3:1) */
+  --accent: #2a63c9; --accent-dark: #2358b5; --on-accent: #ffffff;
+  --error: #b42318; --error-bg: #fdecea; --on-error: #ffffff; --error-hover: #8f1c13;
+  --ok: #1f7a45; --ok-bg: #e7f6ed;
   --info-bg: #eaf1fd;
+  --today-bg: #fff4d6; --today-text: #6e4400;
+}
+/* Dark: chosen in the header (data-theme="dark"), or by the device when the
+   choice is Auto. The two blocks must stay identical. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1320; --card: #171e2e; --text: #e6eaf2; --muted: #a3adbf;
+  --border: #2c3548;
+  --control: #6f7a90;
+  --accent: #7aa7ff; --accent-dark: #a9c6ff; --on-accent: #0b1530;
+  --error: #ff8a80; --error-bg: #3a1714; --on-error: #2a0a07; --error-hover: #ffb3ab;
+  --ok: #5fd08e; --ok-bg: #12301f;
+  --info-bg: #1b2a4a;
+  --today-bg: #3a2c08; --today-text: #ffd27a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0e1320; --card: #171e2e; --text: #e6eaf2; --muted: #a3adbf;
+    --border: #2c3548;
+    --control: #6f7a90;
+    --accent: #7aa7ff; --accent-dark: #a9c6ff; --on-accent: #0b1530;
+    --error: #ff8a80; --error-bg: #3a1714; --on-error: #2a0a07; --error-hover: #ffb3ab;
+    --ok: #5fd08e; --ok-bg: #12301f;
+    --info-bg: #1b2a4a;
+    --today-bg: #3a2c08; --today-text: #ffd27a;
+  }
 }
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -22,12 +55,13 @@ a { color: var(--accent); }
 h1 { margin-top: 0; font-size: 1.5rem; }
 .field { margin-bottom: 1rem; }
 .field label { display: block; font-weight: 600; margin-bottom: .3rem; }
-.field input { width: 100%; padding: .6rem .7rem; font: inherit;
-               border: 1px solid var(--border); border-radius: 6px; }
+.field input { width: 100%; padding: .6rem .7rem; font: inherit; color: var(--text);
+               background: var(--card); border: 1px solid var(--control); border-radius: 6px; }
+.field input::placeholder { color: var(--muted); opacity: 1; }
 .field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .has-error input { border-color: var(--error); }
 .field-error { color: var(--error); font-size: .9rem; margin: .3rem 0 0; }
-button.primary { width: 100%; padding: .65rem; font: inherit; font-weight: 600; color: #fff;
+button.primary { width: 100%; padding: .65rem; font: inherit; font-weight: 600; color: var(--on-accent);
                  background: var(--accent); border: 0; border-radius: 6px; cursor: pointer; }
 button.primary:hover { background: var(--accent-dark); }
 .muted { color: var(--muted); }
@@ -47,7 +81,8 @@ button.primary:hover { background: var(--accent-dark); }
 .actions { display: flex; gap: .9rem; font-size: .95rem; white-space: nowrap; }
 .danger { color: var(--error); }
 button.danger-button { background: var(--error); }
-button.danger-button:hover { background: #8f1c13; }
+button.danger-button { color: var(--on-error); }
+button.danger-button:hover { background: var(--error-hover); }
 .empty { margin: 0; }
 .list-title { display: flex; align-items: center; gap: .6rem; min-width: 0; }
 .badge { font-size: .8rem; font-weight: 600; padding: .1rem .55rem; border-radius: 999px;
@@ -61,8 +96,8 @@ button.danger-button:hover { background: #8f1c13; }
         border-top: 1px solid var(--border); }
 .item-text { flex: 1; overflow-wrap: anywhere; }
 .item .actions { align-items: center; }
-.check { width: 1.5rem; height: 1.5rem; flex: none; border: 2px solid var(--border);
-         border-radius: 50%; background: var(--card); color: #fff; font-weight: 700;
+.check { width: 1.5rem; height: 1.5rem; flex: none; border: 2px solid var(--control);
+         border-radius: 50%; background: var(--card); color: var(--card); font-weight: 700;
          font-size: .85rem; line-height: 1; cursor: pointer; display: grid; place-items: center; }
 .check:hover { border-color: var(--accent); }
 .item.done .check { background: var(--ok); border-color: var(--ok); }
@@ -95,13 +130,13 @@ button, .check, .actions a { touch-action: manipulation; }
 /* --- Filters ----------------------------------------------------------- */
 .list-toolbar { display: flex; justify-content: space-between; align-items: center;
                 gap: .75rem; flex-wrap: wrap; margin: 0 0 .75rem; }
-.filters { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.filters { display: inline-flex; border: 1px solid var(--control); border-radius: 8px; overflow: hidden; }
 .filter { padding: .4rem .8rem; text-decoration: none; color: var(--text); font-size: .95rem;
           border-left: 1px solid var(--border); min-height: 2.25rem; display: inline-flex;
           align-items: center; gap: .35rem; }
 .filter:first-child { border-left: 0; }
 .filter:hover { background: var(--bg); }
-.filter.active { background: var(--accent); color: #fff; font-weight: 600; }
+.filter.active { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .filter-count { font-size: .8rem; opacity: .85; }
 .clear-link { font-size: .95rem; }
 .confirm-list { margin: 0 0 1rem; padding-left: 1.2rem; color: var(--muted); }
@@ -120,7 +155,7 @@ button, .check, .actions a { touch-action: manipulation; }
 .due { font-size: .85rem; color: var(--muted); }
 .due-overdue, .due-today { align-self: flex-start; font-weight: 600; padding: .05rem .5rem; border-radius: 999px; }
 .due-overdue { background: var(--error-bg); color: var(--error); }
-.due-today { background: #FFF4D6; color: #6E4400; }
+.due-today { background: var(--today-bg); color: var(--today-text); }
 .badge-overdue { background: var(--error-bg); color: var(--error); }
 @media (max-width: 560px) {
   .item-row.create-row { align-items: stretch; }
@@ -130,11 +165,18 @@ button, .check, .actions a { touch-action: manipulation; }
 /* --- Reordering -------------------------------------------------------- */
 .icon-button { min-width: 2rem; min-height: 2rem; padding: 0 .3rem; font: inherit; font-size: 1.1rem; font-weight: 700;
                line-height: 1; color: var(--accent); background: var(--card);
-               border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+               border: 1px solid var(--control); border-radius: 6px; cursor: pointer; }
 .icon-button:hover:not(:disabled) { border-color: var(--accent); }
-.icon-button:disabled { color: var(--border); cursor: default; }
+.icon-button:disabled { color: var(--control); border-color: var(--border); opacity: .55; cursor: default; }
 .item.draggable { cursor: grab; }
 .item.dragging { opacity: .5; }
 @media (max-width: 560px) {
   .icon-button { min-width: 2.75rem; min-height: 2.75rem; }
+}
+
+/* --- Theme toggle ------------------------------------------------------ */
+.theme-toggle { font-size: .9rem; }
+@media (max-width: 560px) {
+  .topbar nav { gap: .7rem; }
+  .theme-toggle { font-size: .85rem; }
 }

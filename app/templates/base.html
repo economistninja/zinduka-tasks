@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"{% if theme != "auto" %} data-theme="{{ theme }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="{{ 'light dark' if theme == 'auto' else theme }}">
   <title>{% block title %}Zinduka Tasks{% endblock %}</title>
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
@@ -11,6 +12,15 @@
   <header class="topbar">
     <a class="brand" href="{{ url_for('index') }}">Zinduka Tasks</a>
     <nav>
+      <form method="post" action="{{ url_for('prefs.set_theme') }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="theme" value="{{ theme_next }}">
+        <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+        <button type="submit" class="link-button theme-toggle"
+                aria-label="Theme: {{ theme_label }}{% if theme == 'auto' %} (follows your device){% endif %}. Switch to {{ theme_next_label }}.">
+          Theme: {{ theme_label }}
+        </button>
+      </form>
       {% if current_user.is_authenticated %}
         <span class="who">{{ current_user.email }}</span>
         <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
