@@ -4,6 +4,8 @@ The choice lives in a cookie and is applied on the server (data-theme on
 <html>), so it works without JavaScript and never flashes the wrong theme.
 "auto" follows the device setting (prefers-color-scheme).
 """
+from urllib.parse import urlsplit
+
 from flask import Blueprint, abort, current_app, redirect, request, url_for
 
 from .auth import _safe_next
@@ -25,11 +27,25 @@ def next_theme(theme):
     return THEMES[(THEMES.index(theme) + 1) % len(THEMES)]
 
 
+def back_path():
+    """Where the toggle should return to: this page, if it can be loaded again.
+
+    A page rendered from a POST (a form shown again with errors) can't be
+    revisited with GET, so go back to the page the form was sent from.
+    """
+    if request.method == "GET":
+        return request.full_path if request.query_string else request.path
+    ref = urlsplit(request.referrer or "")
+    if ref.netloc == request.host and ref.path.startswith("/"):
+        return ref.path + (f"?{ref.query}" if ref.query else "")
+    return url_for("index")
+
+
 @bp.app_context_processor
 def inject_theme():
     theme = current_theme()
     return {"theme": theme, "theme_label": LABELS[theme], "theme_next": next_theme(theme),
-            "theme_next_label": LABELS[next_theme(theme)]}
+            "theme_next_label": LABELS[next_theme(theme)], "theme_back": back_path}
 
 
 @bp.route("/theme", methods=["POST"])

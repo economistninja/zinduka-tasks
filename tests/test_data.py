@@ -162,9 +162,14 @@ class IsolationTests(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
 
     def test_others_data_looks_the_same_as_missing_data(self):
+        self.bob.get("/lists/")  # read any pending flash messages first
         theirs = self.bob.get(f"/lists/{self.a_list}")
         missing = self.bob.get("/lists/99999")
-        self.assertEqual((theirs.status_code, theirs.data), (missing.status_code, missing.data))
+        # The page echoes the URL Bob asked for (the theme toggle returns him
+        # there); apart from that, the two responses must be identical.
+        theirs_body = theirs.data.replace(f"/lists/{self.a_list}".encode(), b"/lists/N")
+        missing_body = missing.data.replace(b"/lists/99999", b"/lists/N")
+        self.assertEqual((theirs.status_code, theirs_body), (missing.status_code, missing_body))
 
     def test_bob_never_sees_alices_data_anywhere(self):
         for url in ("/lists/", f"/lists/{self.b_list}"):

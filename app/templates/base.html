@@ -9,13 +9,14 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <header class="topbar">
     <a class="brand" href="{{ url_for('index') }}">Zinduka Tasks</a>
-    <nav>
+    <nav aria-label="Site">
       <form method="post" action="{{ url_for('prefs.set_theme') }}" class="inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="theme" value="{{ theme_next }}">
-        <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+        <input type="hidden" name="next" value="{{ theme_back() }}">
         <button type="submit" class="link-button theme-toggle"
                 aria-label="Theme: {{ theme_label }}{% if theme == 'auto' %} (follows your device){% endif %}. Switch to {{ theme_next_label }}.">
           Theme: {{ theme_label }}
@@ -34,14 +35,21 @@
     </nav>
   </header>
 
-  <main class="container">
+  <main class="container" id="main" tabindex="-1">
     {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        <div class="flash flash-{{ category }}" role="status">{{ message }}</div>
+      {#- One polite live region for every change (a11y.js re-announces it after the
+          page loads, since a region that is already filled isn't read out by itself).
+          Screen-reader-only messages live here; visible ones are shown below. -#}
+      <div id="announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {%- for category, message in messages if category == "sr" %}<p>{{ message }}</p>{% endfor -%}
+      </div>
+      {% for category, message in messages if category != "sr" %}
+        <div class="flash flash-{{ category }}" data-announce>{{ message }}</div>
       {% endfor %}
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
+  <script src="{{ url_for('static', filename='a11y.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

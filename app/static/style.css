@@ -180,3 +180,21 @@ button, .check, .actions a { touch-action: manipulation; }
   .topbar nav { gap: .7rem; }
   .theme-toggle { font-size: .85rem; }
 }
+
+/* --- Accessibility ------------------------------------------------------ */
+/* Text only screen readers get (announcements, "(done)", "5 items"). */
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+           overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* First thing a keyboard user reaches; hidden until it has focus. */
+.skip-link { position: absolute; left: .75rem; top: -3rem; z-index: 10; padding: .55rem .9rem;
+             background: var(--accent); color: var(--on-accent); border-radius: 6px; font-weight: 600; }
+.skip-link:focus { top: .6rem; }
+/* A clear focus ring on every control, in both themes (accent is 3:1+ on bg and card). */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px; }
+.check:focus-visible { outline-offset: 3px; }
+.field input:focus-visible { outline-offset: 1px; }
+main:focus { outline: none; }  /* target of the skip link, not a control */
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
