@@ -5,6 +5,7 @@
 A simple to-do list web app with user accounts, built by **Team Zinduka** for the ATF AI Challenge warm-up.
 
 - **Live app:** https://zinduka-tasks.vercel.app
+- **Demo account (for judges):** `atf.judge@zinduka-demo.test` / `eIOuOj-UxCVmW-awsFfy-OgP8Qq`. It's shared, so please don't change its data. Sign up with any email to try the app with your own lists.
 - **Source:** https://github.com/economistninja/zinduka-tasks
 - **Hosting:** Hosted on Vercel, database on Neon (Frankfurt). The app's functions also run in Frankfurt (`fra1`), next to the database.
 
