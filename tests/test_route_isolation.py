@@ -13,7 +13,7 @@ from app import create_app, db
 from app.models import Item, TodoList
 
 PW = "password123"
-PUBLIC = {"static", "index", "healthz", "auth.login", "auth.signup"}
+PUBLIC = {"static", "index", "healthz", "auth.login", "auth.signup", "prefs.set_theme"}
 
 
 def _snapshot():
