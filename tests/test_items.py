@@ -104,7 +104,7 @@ class ItemTests(unittest.TestCase):
         order = [m for m in re.findall(r'class="item-text">([^<]+)<', html)]
         self.assertEqual(order, ["Bread", "Cheese", "Apples"])
         self.assertRegex(html, r'<li class="item done"[^>]*>\s*<form[^>]*>(?:\s*<input[^>]*>)+\s*'
-                               r'<button[^>]*aria-pressed="true"')
+                               r'<button[^>]*aria-label="Mark not done: Apples"')
         self.assertEqual(html.count('class="item done"'), 1)
 
     # --- delete ---

@@ -49,31 +49,5 @@
   });
   list.addEventListener("drop", function (e) { e.preventDefault(); });
 
-  // After a ↑/↓ press the page reloads; put focus back on the same button
-  // (or the other one, if the item has reached the end of its group).
-  var KEY = "zinduka-refocus";
-  list.addEventListener("submit", function (e) {
-    var button = e.target.querySelector("button[data-move]");
-    var li = e.target.closest("li.item");
-    if (button && li) {
-      try { sessionStorage.setItem(KEY, li.dataset.id + ":" + button.dataset.move); } catch (err) { /* private mode */ }
-    }
-  });
-  var saved = null;
-  try { saved = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); } catch (err) { /* ignore */ }
-  function refocus() {
-    var parts = saved.split(":");
-    var row = document.getElementById("item-" + parts[0]);
-    if (!row) return;
-    var same = row.querySelector('button[data-move="' + parts[1] + '"]');
-    var other = row.querySelector('button[data-move]:not([data-move="' + parts[1] + '"])');
-    var target = same && !same.disabled ? same : other;
-    if (target) target.focus();
-  }
-  if (saved) {
-    // Wait until after load: the browser's jump to #item-N happens then,
-    // and it would clear focus set any earlier.
-    if (document.readyState === "complete") setTimeout(refocus, 0);
-    else window.addEventListener("load", function () { setTimeout(refocus, 0); });
-  }
+  // Focus after a ↑/↓ press is put back by a11y.js (data-refocus on the form).
 })();

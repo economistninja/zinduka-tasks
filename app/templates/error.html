@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% set messages = {
+  400: ("Something went wrong with that request", "The form may have expired. Go back, reload the page and try again."),
+  403: ("You can't do that", "You don't have permission to do that."),
+  404: ("Page not found", "There's nothing here. It may have been deleted, or the link may be wrong."),
+  405: ("That didn't work", "That page can't be used that way."),
+} %}
+{% set heading, detail = messages.get(error.code, (error.name, error.description)) %}
+{% block title %}{{ heading }} · Zinduka Tasks{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ heading }}</h1>
+  <p>{{ detail }}</p>
+  <p class="muted">Error {{ error.code }}</p>
+  <p><a href="{{ url_for('index') }}">Go to {{ 'your lists' if current_user.is_authenticated else 'the start page' }}</a></p>
+</section>
+{% endblock %}

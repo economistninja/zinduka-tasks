@@ -55,9 +55,8 @@ def test_unknown_filter_falls_back_to_all(ctx):
 def test_tabs_show_counts_and_current_tab(ctx):
     _, c, lid, _, _ = ctx
     html = c.get(f"/lists/{lid}?show=open").get_data(as_text=True)
-    assert re.search(r'All <span class="filter-count">4</span>', html)
-    assert re.search(r'Open <span class="filter-count">2</span>', html)
-    assert re.search(r'Done <span class="filter-count">2</span>', html)
+    for label, n in (("All", 4), ("Open", 2), ("Done", 2)):
+        assert re.search(rf'{label} <span class="filter-count">{n}<span class="sr-only"> items</span></span>', html)
     assert re.search(r'class="filter active"\s*aria-current="page">Open', html)
     assert html.count('aria-current="page"') == 1
 
@@ -87,6 +86,7 @@ def test_empty_filter_messages(ctx):
 
 def test_clear_completed_needs_confirmation(ctx):
     _, c, lid, other, _ = ctx
+    c.get(f"/lists/{lid}")  # read the "Added …" announcements first
     page = c.get(f"/lists/{lid}/clear-completed").get_data(as_text=True)
     assert "Clear completed items?" in page
     assert "Apples" in page and "Cheese" in page and "Bread" not in page

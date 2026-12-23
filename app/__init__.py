@@ -1,7 +1,7 @@
 import os
 
 from dotenv import load_dotenv
-from flask import Flask, redirect, request, url_for
+from flask import Flask, redirect, request, url_for, render_template
 from flask_login import LoginManager, current_user
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
@@ -77,6 +77,16 @@ def create_app(config_overrides=None):
         # Used by the host's health check: proves the app and database are reachable.
         db.session.execute(text("SELECT 1"))
         return {"status": "ok"}
+
+    from werkzeug.exceptions import HTTPException
+
+    @app.errorhandler(HTTPException)
+    def http_error(error):
+        # Our own styled page (with the header and a way back) instead of the
+        # bare default, for 400/403/404/405 and friends.
+        if error.code is None or error.code < 400:
+            return error
+        return render_template("error.html", error=error), error.code
 
     @app.before_request
     def force_https():

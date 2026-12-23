@@ -14,7 +14,24 @@ A simple to-do list web app with user accounts, built by **Team Zinduka** for th
 - **Lists:** create, rename and delete lists (deleting asks you to confirm first). You only ever see your own lists.
 - **Items:** add, edit and delete items. Tap the circle to tick an item off, and tap it again to undo. Done items are struck through and move to the bottom.
 - **Open counts:** every list shows how many items are still open.
-- Works on phones and desktop browsers. No JavaScript needed.
+- Works on phones and desktop browsers, and without JavaScript. Two small scripts add drag and drop and screen-reader announcements on top.
+
+## Stretch goals
+
+All six are built, tested and live:
+
+1. **CI:** GitHub Actions runs the whole test suite on every push and pull request, on SQLite and on a real Postgres 17.
+2. **Filters and clear completed:** each list has All / Open / Done tabs with counts. "Clear completed" removes this list's done items after a confirmation page.
+3. **Due dates:** items can have an optional due date. Overdue items are highlighted in red ("Overdue · was due Mon 21 Dec"), items due today in amber, and the lists page shows how many are overdue. The new column was added with a safe migration that kept all existing data.
+4. **Reordering:** drag items into any order on desktop, or use the ↑ ↓ buttons (keyboard and phones). The order is saved on the server, so it is the same on every device. Open and done items keep their own groups.
+5. **Dark mode:** follows the device's light or dark setting by default. The "Theme: Auto / Dark / Light" button in the header overrides it, and the browser remembers the choice for a year. The theme is applied on the server, so there is no flash of the wrong colours.
+6. **Accessibility pass:**
+   - Everything works by keyboard. A skip link comes first and every control has a clear focus ring.
+   - Every field has a label, and every button says which item it acts on ("Delete: Buy milk").
+   - Each change is announced to screen readers: added, ticked off, moved "2 of 3", deleted.
+   - After a tick, move or delete, focus stays where you were. A form error moves focus to the field to fix.
+   - Error pages are styled.
+   - All colours pass WCAG AA contrast in both themes, checked by an automated test.
 
 ## Stack
 
@@ -33,9 +50,12 @@ app/
   auth.py       sign-up, login, logout
   lists.py      lists and items (every query is scoped to the logged-in user)
   models.py     User -> TodoList -> Item
+  migrations.py safe, additive schema changes for the live database
+  prefs.py      theme choice (Auto / Dark / Light), kept in a cookie
   throttle.py   limits failed login attempts
   templates/    Jinja HTML
-tests/          unit tests (unittest)
+  static/       style.css (light and dark), reorder.js (drag and drop), a11y.js (focus and announcements)
+tests/          pytest suite
 wsgi.py         entrypoint: exposes `app` (auto-detected by Vercel; `gunicorn wsgi:app` elsewhere)
 ```
 
@@ -80,6 +100,8 @@ python -m pytest
 
 The tests cover sign-up, login and logout errors; the signed-out redirect; list and item create, edit, tick and delete; server-side persistence; HTTPS, security headers and login throttling; and above all **per-user isolation**. [tests/test_route_isolation.py](tests/test_route_isolation.py) walks every route in the app automatically, so routes added later are covered too, and checks that another user gets 404 for every method and that nothing changes.
 
+The stretch goals have their own tests: filters, due dates, reordering, migrations (an upgrade of a copy of the live schema with data), the theme toggle, WCAG contrast for both themes read from the CSS, and an accessibility sweep of every page (labels, button names, headings, skip link, announcements).
+
 To run them against Postgres instead of SQLite, set `TEST_DATABASE_URL` to an empty, throwaway database.
 
 **CI:** [GitHub Actions](.github/workflows/tests.yml) runs the suite on every push and pull request, twice: on SQLite and on a real Postgres 17 service.
@@ -121,6 +143,12 @@ To run them against Postgres instead of SQLite, set `TEST_DATABASE_URL` to an em
 - **First request after a quiet period is slow** (a few seconds): a serverless cold start plus Neon waking its compute. Later requests are fast.
 - **Accounts can't be deleted or have their password reset** from the app. There's no email sending, so no "forgot password" flow.
 - **Schema changes need a migration.** Tables are created automatically on first run, but `create_all` never alters existing tables, so new columns must be added by an explicit migration.
+- **"Today" and "overdue" use one time zone** (`APP_TIMEZONE`, default Africa/Nairobi), not each user's own.
+- **Drag and drop is for a mouse on desktop.** Browsers don't support it on touch screens. On phones, and by keyboard, use the ↑ ↓ buttons.
+- **Accessibility was checked with automated tests and keyboard-only use in a real browser,** but not yet with a screen reader such as NVDA or VoiceOver.
+- **The theme choice is per browser** (a cookie), not saved to the account.
+- **Deleting a single item is immediate, with no undo.** Deleting a list and clearing completed items both ask first.
+- **Every action reloads the page.** That keeps the app working without JavaScript, but it isn't as smooth as an app that updates in place.
 - **Forms need the browser's `Referer` header over HTTPS** (part of CSRF protection). Every normal browser sends it, but a privacy extension that strips it will cause "Bad Request" on form submits.
 
 ## Team

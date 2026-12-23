@@ -177,6 +177,7 @@ def add_item(list_id):
     if form.validate_on_submit():
         db.session.add(Item(text=form.text.data, due_date=form.due_date.data, todo_list=todo_list))
         db.session.commit()
+        announce(f"Added “{form.text.data}”.")
         # A new item is open, so don't return to a view that would hide it.
         return _back_to_list(todo_list, "all" if show == "done" else show)
     # Re-show the list page with the error under the "add item" box.
@@ -192,7 +193,7 @@ def edit_item(list_id, item_id):
         item.text = form.text.data
         item.due_date = form.due_date.data  # empty field clears the date
         db.session.commit()
-        flash("Item updated.", "success")
+        flash(f"Updated “{item.text}”.", "success")
         return _back_to_list(item.todo_list, request.args.get("show"))
 
     status = 400 if request.method == "POST" else 200
@@ -209,6 +210,7 @@ def toggle_item(list_id, item_id):
         abort(400)
     item.done = not item.done
     db.session.commit()
+    announce(f"Ticked off “{item.text}”." if item.done else f"Marked “{item.text}” as not done.")
     return _back_to_list(item.todo_list, request.form.get("show"))
 
 
@@ -218,10 +220,10 @@ def delete_item(list_id, item_id):
     item = _own_item_or_404(list_id, item_id)
     if not ConfirmForm().validate_on_submit():
         abort(400)
-    todo_list = item.todo_list
+    todo_list, text = item.todo_list, item.text
     db.session.delete(item)
     db.session.commit()
-    flash("Item deleted.", "info")
+    flash(f"Deleted “{text}”.", "info")
     return _back_to_list(todo_list, request.form.get("show"))
 
 
@@ -245,6 +247,11 @@ def clear_completed(list_id):
     return render_template(
         "lists/clear_completed.html", form=form, todo_list=todo_list, done_items=done_items
     )
+
+
+def announce(message):
+    """A message for screen readers only (the change itself is visible)."""
+    flash(message, "sr")
 
 
 # --- Reordering --------------------------------------------------------------
@@ -276,6 +283,9 @@ def move_item(list_id, item_id):
         others = [i for i in items if i.done != item.done]
         _save_order(group + others)
         db.session.commit()
+        announce(f"Moved “{item.text}” {direction}: {j + 1} of {len(group)}.")
+    else:
+        announce(f"“{item.text}” is already at the {'top' if direction == 'up' else 'bottom'}.")
     # Land back on the moved item, so keyboard users can keep moving it.
     return _back_to_list(item.todo_list, request.form.get("show"), anchor=f"item-{item.id}")
 
@@ -304,4 +314,5 @@ def reorder(list_id):
         items[slot] = by_id[item_id]
     _save_order(items)
     db.session.commit()
+    announce("New order saved.")
     return _back_to_list(todo_list, request.form.get("show"))

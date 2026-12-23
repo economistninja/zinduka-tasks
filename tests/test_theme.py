@@ -71,3 +71,14 @@ def test_cookie_is_secure_when_https_is_forced():
 def test_toggle_is_on_every_page(client):
     for path in ("/login", "/signup"):
         assert 'action="/theme"' in client.get(path).get_data(as_text=True)
+
+
+def test_toggle_on_a_page_shown_after_a_post_returns_somewhere_loadable(client):
+    # A login form shown again with an error is rendered by POST /login; a
+    # form re-shown by a POST-only URL must not send the toggle back there.
+    page = client.post("/login", data={"email": "", "password": ""},
+                       headers={"Referer": "http://localhost/login?next=%2Flists%2F"}).get_data(as_text=True)
+    assert 'name="next" value="/login?next=%2Flists%2F"' in page
+    page = client.post("/login", data={"email": "", "password": ""},
+                       headers={"Referer": "https://evil.example/x"}).get_data(as_text=True)
+    assert 'name="next" value="/"' in page

@@ -15,7 +15,7 @@
   </p>
 
   <form method="post" action="{{ url_for('lists.add_item', list_id=todo_list.id) }}"
-        class="create-row item-row" novalidate>
+        class="create-row item-row" novalidate data-refocus="#text">
     {{ form.hidden_tag() }}
     <input type="hidden" name="show" value="{{ show }}">
     {{ field(form.text, "off") }}
@@ -30,7 +30,7 @@
         {% for key, label in [("all", "All"), ("open", "Open"), ("done", "Done")] %}
           <a href="{{ url_for('lists.show', list_id=todo_list.id, show=key if key != 'all' else None) }}"
              class="filter{% if show == key %} active{% endif %}"
-             {% if show == key %}aria-current="page"{% endif %}>{{ label }} <span class="filter-count">{{ counts[key] }}</span></a>
+             {% if show == key %}aria-current="page"{% endif %}>{{ label }} <span class="filter-count">{{ counts[key] }}<span class="sr-only"> item{{ 's' if counts[key] != 1 }}</span></span></a>
         {% endfor %}
       </nav>
       {% if todo_list.done_count %}
@@ -50,18 +50,18 @@
       {% for item in visible %}
         {% set due = item.due_status(today) %}
         <li class="item{% if item.done %} done{% endif %}{% if due == 'overdue' %} overdue{% endif %}" data-id="{{ item.id }}" id="item-{{ item.id }}">
-          <form method="post" class="inline"
+          <form method="post" class="inline" data-refocus="#item-{{ item.id }} .check"
                 action="{{ url_for('lists.toggle_item', list_id=todo_list.id, item_id=item.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="show" value="{{ show }}">
-            <button type="submit" class="check" aria-pressed="{{ 'true' if item.done else 'false' }}"
+            <button type="submit" class="check"
                     aria-label="{{ 'Mark not done' if item.done else 'Mark done' }}: {{ item.text }}"
                     title="{{ 'Mark not done' if item.done else 'Mark done' }}">
               {%- if item.done %}✓{% endif -%}
             </button>
           </form>
           <div class="item-body">
-            <span class="item-text">{{ item.text }}</span>
+            <span class="item-text">{{ item.text }}{% if item.done %}<span class="sr-only"> (done)</span>{% endif %}</span>
             {% if item.due_date %}
               {% if due == "overdue" %}
                 <span class="due due-overdue">Overdue · was due {{ item.due_date|nice_date(today) }}</span>
@@ -75,6 +75,7 @@
           <span class="actions">
             {% for direction, edge, arrow in [("up", "first", "↑"), ("down", "last", "↓")] %}
               <form method="post" class="inline"
+                    data-refocus="#item-{{ item.id }} [data-move={{ direction }}]:not(:disabled), #item-{{ item.id }} [data-move]:not(:disabled)"
                     action="{{ url_for('lists.move_item', list_id=todo_list.id, item_id=item.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="show" value="{{ show }}">
@@ -85,7 +86,7 @@
             {% endfor %}
             <a href="{{ url_for('lists.edit_item', list_id=todo_list.id, item_id=item.id, show=show if show != 'all' else None) }}"
                aria-label="Edit: {{ item.text }}">Edit</a>
-            <form method="post" class="inline"
+            <form method="post" class="inline" data-refocus-after-delete
                   action="{{ url_for('lists.delete_item', list_id=todo_list.id, item_id=item.id) }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="show" value="{{ show }}">
